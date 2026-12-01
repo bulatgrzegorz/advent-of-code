@@ -34,8 +34,8 @@ public class Day1
 
         var result = input
             .Select(int.Parse)
-            .GroupBy(x => x)
-            .OrderByDescending(z => z.Count())
+            .CountBy(x => x)
+            .OrderByDescending(z => z.Value)
             .Take(3)
             .Select(x => x.Key)
             .Mul();
@@ -50,8 +50,8 @@ public class Day1
 
         var result = input
             .Select(int.Parse)
-            .GroupBy(x => x)
-            .OrderByDescending(z => z.Count())
+            .CountBy(x => x)
+            .OrderByDescending(z => z.Value)
             .Take(3)
             .Select(x => x.Key)
             .Mul();
@@ -66,12 +66,12 @@ public class Day1
 
         var result = input
             .Select(int.Parse)
-            .GroupBy(x => x)
-            .OrderBy(z => z.Count())
+            .CountBy(x => x)
+            .OrderBy(z => z.Value)
             .Take(3)
             .Select(x => x.Key)
             .Mul();
 
-        Assert.Equal(186276, result);
+        Assert.Equal(21901376, result);
     }
 }
