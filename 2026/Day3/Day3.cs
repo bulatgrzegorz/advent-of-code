@@ -1,17 +1,9 @@
 using Xunit;
-using Xunit.Abstractions;
 
 namespace adventOfCode._2026.Day3;
 
 public class Day3
 {
-    private readonly ITestOutputHelper _testOutputHelper;
-
-    public Day3(ITestOutputHelper testOutputHelper)
-    {
-        _testOutputHelper = testOutputHelper;
-    }
-
     private const string ExampleInput = """
                                         #####
                                         #####
@@ -22,21 +14,9 @@ public class Day3
 
     
     public enum Direction { Up, Left, Down, Right }
-    private static readonly Direction[][] AllDirections = [
-        [Direction.Up], 
-        [Direction.Down], 
-        [Direction.Left],
-        [Direction.Right],
-        [Direction.Up, Direction.Left],
-        [Direction.Up, Direction.Right],
-        [Direction.Down, Direction.Left],
-        [Direction.Down, Direction.Right],
-    ];
     
     public readonly record struct Coordinate(int Row, int Col)
     {
-        public Coordinate Move(Direction direction) => Move(direction, 1);
-        
         public Coordinate Move(Direction direction, int times) => direction switch
         {
             Direction.Up => this with { Row = Row - times },
@@ -65,12 +45,12 @@ public class Day3
         private readonly int _rows = Matrix.Length;
         private readonly int _cols = Matrix[0].Length;
 
-        public bool GetPosition(int row, int col, out Position position)
+        public bool GetPosition(Coordinate coordinate, out Position position)
         {
             position = default;
-            if (row < 0 || row >= _rows || col < 0 || col >= _cols) return false;
+            if (coordinate.Row < 0 || coordinate.Row >= _rows || coordinate.Col < 0 || coordinate.Col >= _cols) return false;
             
-            position = new Position(new Coordinate(row, col), Matrix[row][col]);
+            position = new Position(coordinate, Matrix[coordinate.Row][coordinate.Col]);
             
             return true;
         }
@@ -79,9 +59,9 @@ public class Day3
         
         public IEnumerable<Position> GetPositions(int minRow, int minCol, char lookingFor)
         {
-            for (var row = minRow; row < Matrix.Length - 1; row++)
+            for (var row = minRow; row < Matrix.Length; row++)
             {
-                for (var col = minCol; col < Matrix[0].Length - 1; col++)
+                for (var col = minCol; col < Matrix[0].Length; col++)
                 {
                     if(Matrix[row][col] != lookingFor) continue;
                     yield return new Position(new Coordinate(row, col), Matrix[row][col]);
@@ -150,7 +130,7 @@ public class Day3
             var maxSquareSize = Math.Min(rows - row, cols - col);
             var currentPosition = new Position(new Coordinate(row, col), map.Matrix[row][col]);
 
-            for (int i = 1; i < maxSquareSize; i++)
+            for (var i = 1; i < maxSquareSize; i++)
             {
                 if(!map.Move(currentPosition, [Direction.Right], i, out var moved) || moved.Char != '#') continue;
                 if(!map.Move(currentPosition, [Direction.Down], i, out moved) || moved.Char != '#') continue;
@@ -168,49 +148,35 @@ public class Day3
     {
         var map = GetMap(InputHelper.GetInputLines());
         
-        var rows = map.Matrix.Length;
-        var cols = map.Matrix[0].Length;
+        HashSet<(Coordinate, Vector2)> visited = [];
         
-        var maxRow = rows - 1;
-        var maxCol = cols - 1;
-        
-        HashSet<(Coordinate, Vector2)> visitedSquares = [];
         var squares = 0;
-
         foreach (var startingPosition in map.GetPositions('#'))
         {
             var (row, col) = startingPosition.Coordinate;
-            
-            
-            for (var rowL = row; rowL < maxRow + 1; rowL++)
+
+            pairLooking: foreach (var position in map.GetPositions(row, col, '#'))
             {
-                pairLooking: for (var colL = col; colL < maxCol + 1; colL++)
+                if (position.Coordinate == startingPosition.Coordinate) continue;
+
+                var vector = position.Coordinate - startingPosition.Coordinate;
+
+                var current = position.Coordinate;
+                for (var i = 0; i < 3; i++)
                 {
-                    if(rowL == row && colL == col) continue;
-                    if(map.Matrix[rowL][colL] != '#') continue;
-                        
-                    var pairCoordinate  = new Coordinate(rowL, colL);
-                    var vector = pairCoordinate - startingPosition.Coordinate;
-                        
-                    // if(visitedSquares.Contains((startingCoordinate, vector))) break pairLooking;
+                    var (next, nextVector) = current.Rotate90Cw(vector);
 
-                    var current = pairCoordinate;
-                    for (var i = 0; i < 3; i++)
-                    {
-                        var (next, nextVector) = current.Rotate90Cw(vector);
-                            
-                        vector = nextVector;
-                        current = next;
-                            
-                        if(!map.GetPosition(next.Row, next.Col, out var pos) || pos.Char != '#') continue pairLooking;
-                            
-                        if(visitedSquares.Contains((current, nextVector))) continue pairLooking;
-                    }
-                        
-                    squares++;
+                    vector = nextVector;
+                    current = next;
 
-                    visitedSquares.Add((startingPosition.Coordinate, vector));
+                    if (!map.GetPosition(next, out var pos) || pos.Char != '#') continue pairLooking;
+
+                    if (visited.Contains((current, nextVector))) continue pairLooking;
                 }
+
+                squares++;
+
+                visited.Add((startingPosition.Coordinate, vector));
             }
         }
         
