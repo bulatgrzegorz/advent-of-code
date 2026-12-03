@@ -82,8 +82,6 @@ public class Day3
             moved = new Position(movedCoordinate, Matrix[movedCoordinate.Row][movedCoordinate.Col]);
             return true;
         }
-        
-        public bool Move(Position position, Direction[] directions, out Position moved) => Move(position, directions, 1, out moved);
     }
     
     [Fact]
@@ -127,14 +125,13 @@ public class Day3
         foreach (var position in map.GetPositions('#'))
         {
             var (row, col) = position.Coordinate;
-            var maxSquareSize = Math.Min(rows - row, cols - col);
             var currentPosition = new Position(new Coordinate(row, col), map.Matrix[row][col]);
 
-            for (var i = 1; i < maxSquareSize; i++)
+            for (var i = 1; i < Math.Min(rows - row, cols - col); i++)
             {
-                if(!map.Move(currentPosition, [Direction.Right], i, out var moved) || moved.Char != '#') continue;
-                if(!map.Move(currentPosition, [Direction.Down], i, out moved) || moved.Char != '#') continue;
-                if(!map.Move(currentPosition, [Direction.Right, Direction.Down], i, out moved) || moved.Char != '#') continue;
+                if(!map.Move(currentPosition, [Direction.Right], i, out var moved) || moved.Char is not '#') continue;
+                if(!map.Move(currentPosition, [Direction.Down], i, out moved) || moved.Char is not '#') continue;
+                if(!map.Move(currentPosition, [Direction.Right, Direction.Down], i, out moved) || moved.Char is not '#') continue;
                     
                 squares++;
             }
@@ -153,25 +150,19 @@ public class Day3
         var squares = 0;
         foreach (var startingPosition in map.GetPositions('#'))
         {
-            var (row, col) = startingPosition.Coordinate;
-
-            pairLooking: foreach (var position in map.GetPositions(row, col, '#'))
+            pairLooking: foreach (var position in map.GetPositions(startingPosition.Coordinate.Row, startingPosition.Coordinate.Col, '#'))
             {
                 if (position.Coordinate == startingPosition.Coordinate) continue;
 
                 var vector = position.Coordinate - startingPosition.Coordinate;
-
                 var current = position.Coordinate;
+                
                 for (var i = 0; i < 3; i++)
                 {
-                    var (next, nextVector) = current.Rotate90Cw(vector);
-
-                    vector = nextVector;
-                    current = next;
-
-                    if (!map.GetPosition(next, out var pos) || pos.Char != '#') continue pairLooking;
-
-                    if (visited.Contains((current, nextVector))) continue pairLooking;
+                    (current, vector) = current.Rotate90Cw(vector);
+                    
+                    if (!map.GetPosition(current, out var pos) || pos.Char is not '#') continue pairLooking;
+                    if (visited.Contains((current, vector))) continue pairLooking;
                 }
 
                 squares++;
