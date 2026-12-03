@@ -49,50 +49,45 @@ public class Day21
         },
     };
     
-    private readonly record struct Point(int Row, int Col)
+    //Path between buttons on numeric keyboard
+    private static IEnumerable<Move[]> GetMoves(Coordinate start, Coordinate end)
     {
-        //Path between buttons on numeric keyboard
-        public static IEnumerable<Move[]> GetMoves(Point start, Point end)
+        var diffVector = end - start;
+
+        //if we might cross empty space on 3,0 - we just ignore this road and take moves up at first
+        if (start.Row == 3 && end.Col == 0)
         {
-            var diffVector = end - start;
-
-            //if we might cross empty space on 3,0 - we just ignore this road and take moves up at first
-            if (start.Row == 3 && end.Col == 0)
-            {
-                yield return 
-                [
-                    ..Enumerable.Repeat(diffVector.Row > 0 ? Move.Down : Move.Up, int.Abs(diffVector.Row)),
-                    ..Enumerable.Repeat(diffVector.Col > 0 ? Move.Right : Move.Left, int.Abs(diffVector.Col))
-                ];
-                yield break;
-            }
-
-            //opposite, if we might cross empty space, but going in reverse, we will first take moves right
-            if (start.Col == 0 && end.Row == 3)
-            {
-                yield return 
-                [
-                    ..Enumerable.Repeat(diffVector.Col > 0 ? Move.Right : Move.Left, int.Abs(diffVector.Col)),
-                    ..Enumerable.Repeat(diffVector.Row > 0 ? Move.Down : Move.Up, int.Abs(diffVector.Row))
-                ];
-                yield break;
-            }
-            
-            //otherwise we will test both paths
-            yield return 
+            yield return
             [
                 ..Enumerable.Repeat(diffVector.Row > 0 ? Move.Down : Move.Up, int.Abs(diffVector.Row)),
                 ..Enumerable.Repeat(diffVector.Col > 0 ? Move.Right : Move.Left, int.Abs(diffVector.Col))
             ];
-                
-            yield return 
+            yield break;
+        }
+
+        //opposite, if we might cross empty space, but going in reverse, we will first take moves right
+        if (start.Col == 0 && end.Row == 3)
+        {
+            yield return
             [
                 ..Enumerable.Repeat(diffVector.Col > 0 ? Move.Right : Move.Left, int.Abs(diffVector.Col)),
                 ..Enumerable.Repeat(diffVector.Row > 0 ? Move.Down : Move.Up, int.Abs(diffVector.Row))
             ];
+            yield break;
         }
-        
-        public static Point operator -(Point a, Point b) => new(a.Row - b.Row, a.Col - b.Col);
+
+        //otherwise we will test both paths
+        yield return
+        [
+            ..Enumerable.Repeat(diffVector.Row > 0 ? Move.Down : Move.Up, int.Abs(diffVector.Row)),
+            ..Enumerable.Repeat(diffVector.Col > 0 ? Move.Right : Move.Left, int.Abs(diffVector.Col))
+        ];
+
+        yield return
+        [
+            ..Enumerable.Repeat(diffVector.Col > 0 ? Move.Right : Move.Left, int.Abs(diffVector.Col)),
+            ..Enumerable.Repeat(diffVector.Row > 0 ? Move.Down : Move.Up, int.Abs(diffVector.Row))
+        ];
     }
 
     private enum Move { Up, Left, Down, Right }
@@ -106,7 +101,7 @@ public class Day21
         [4] = 'A'
     };
 
-    private readonly Point[] _numerics =
+    private readonly Coordinate[] _numerics =
     [
         new(3, 1), 
         new(2, 0), new(2, 1), new(2, 2), 
@@ -141,7 +136,7 @@ public class Day21
             var numeric = inputChar is 'A' ? 10 : inputChar - '0';
 
             var shortestRobotsMovePath = long.MaxValue;
-            foreach (var numericPathCandidate in Point.GetMoves(_numerics[previousNumeric], _numerics[numeric]))
+            foreach (var numericPathCandidate in GetMoves(_numerics[previousNumeric], _numerics[numeric]))
             {
                 var robotsCandidatePathResult = 0L;
                 Move[] numericMoves = [..numericPathCandidate, (Move)4];

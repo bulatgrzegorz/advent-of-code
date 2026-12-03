@@ -23,33 +23,10 @@ public class Day7
                                         ...............
                                         """;
 
-    private enum Direction
-    {
-        Up,
-        Down,
-        Left,
-        Right
-    };
-
-    private readonly record struct Coordinate(int Row, int Col)
-    {
-        public Coordinate Move(Direction direction) => direction switch
-        {
-            Direction.Up => this with { Row = Row - 1 },
-            Direction.Down => this with { Row = Row + 1 },
-            Direction.Left => this with { Col = Col - 1 },
-            Direction.Right => this with { Col = Col + 1 },
-            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null)
-        };
-    };
-
     private readonly record struct Position(Coordinate Coordinate, char Type);
 
     private readonly record struct Map(char[][] Matrix)
     {
-        private readonly int _rows = Matrix.Length;
-        private readonly int _cols = Matrix[0].Length;
-
         public bool Move(Position position, Direction direction, HashSet<Coordinate> alreadyVisited, out Position moved)
         {
             return Move(position, direction, out moved) && alreadyVisited.Add(moved.Coordinate);
@@ -59,31 +36,17 @@ public class Day7
         {
             var coordinate = position.Coordinate;
             var movedCoordinate = coordinate.Move(direction);
-            if (IsOutOfBounds(movedCoordinate))
+            if (!Matrix.IsInBounds(movedCoordinate))
             {
                 moved = default;
                 return false;
             }
 
-            moved = new Position(movedCoordinate, Matrix[movedCoordinate.Row][movedCoordinate.Col]);
+            moved = new Position(movedCoordinate, Matrix.At(movedCoordinate));
             return true;
         }
 
-        private bool IsOutOfBounds(Coordinate coordinate) => coordinate.Row < 0 || coordinate.Row > _rows - 1 ||
-                                                             coordinate.Col < 0 || coordinate.Col > _cols - 1;
-
-        public Position GetStartingPosition()
-        {
-            for (var r = 0; r < Matrix.Length; r++)
-            {
-                for (var c = 0; c < Matrix[0].Length; c++)
-                {
-                    if(Matrix[r][c] == 'S') return new Position(new Coordinate(r, c), 'S');
-                }
-            }
-        
-            throw new Exception("No such position");
-        }
+        public Position GetStartingPosition() => new(Matrix.Find('S'), 'S');
     }
 
     [Fact]
@@ -189,5 +152,5 @@ public class Day7
         throw new Exception("No such position");
     }
 
-    private static Map GetMap(string[] input) => new(input.Select(x => x.ToArray()).ToArray());
+    private static Map GetMap(string[] input) => new(input.ToGrid());
 }

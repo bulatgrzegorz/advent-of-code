@@ -1,0 +1,103 @@
+using System.Collections.Immutable;
+
+namespace adventOfCode;
+
+// Order matters: neighbouring values are perpendicular, which 2024 Day16 uses to price turns.
+public enum Direction { Up, Left, Down, Right }
+
+public readonly record struct Coordinate(int Row, int Col)
+{
+    public Coordinate Move(Direction direction, int steps = 1) => direction switch
+    {
+        Direction.Up => this with { Row = Row - steps },
+        Direction.Down => this with { Row = Row + steps },
+        Direction.Left => this with { Col = Col - steps },
+        Direction.Right => this with { Col = Col + steps },
+        _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null)
+    };
+
+    public Coordinate Move(ReadOnlySpan<Direction> directions, int steps = 1)
+    {
+        var moved = this;
+        foreach (var direction in directions)
+        {
+            moved = moved.Move(direction, steps);
+        }
+
+        return moved;
+    }
+
+    public bool IsInBounds(int rows, int cols) => Row >= 0 && Row < rows && Col >= 0 && Col < cols;
+
+    public int ManhattanDistance(Coordinate other) => Math.Abs(Row - other.Row) + Math.Abs(Col - other.Col);
+
+    // Coordinate used as a vector; rows grow downwards, so Right rotates into Down.
+    public Coordinate Rotate90Cw() => new(Col, -Row);
+
+    public static Coordinate operator +(Coordinate a, Coordinate b) => new(a.Row + b.Row, a.Col + b.Col);
+    public static Coordinate operator -(Coordinate a, Coordinate b) => new(a.Row - b.Row, a.Col - b.Col);
+    public static Coordinate operator *(int factor, Coordinate coordinate) => new(coordinate.Row * factor, coordinate.Col * factor);
+}
+
+public static class DirectionExtensions
+{
+    private static readonly ImmutableArray<Direction> Orthogonal = [Direction.Up, Direction.Down, Direction.Left, Direction.Right];
+
+    extension(Direction)
+    {
+        public static ImmutableArray<Direction> All => Orthogonal;
+
+        public static Direction FromArrow(char arrow) =>
+            TryFromArrow(arrow, out var direction) ? direction : throw new ArgumentOutOfRangeException(nameof(arrow), arrow, null);
+
+        public static bool TryFromArrow(char arrow, out Direction direction)
+        {
+            (var isArrow, direction) = arrow switch
+            {
+                '^' => (true, Direction.Up),
+                'v' => (true, Direction.Down),
+                '<' => (true, Direction.Left),
+                '>' => (true, Direction.Right),
+                _ => (false, default(Direction))
+            };
+
+            return isArrow;
+        }
+    }
+}
+
+public static class GridExtensions
+{
+    extension(IEnumerable<string> lines)
+    {
+        public char[][] ToGrid() => lines.Select(line => line.ToCharArray()).ToArray();
+    }
+
+    extension<T>(T[][] grid)
+    {
+        public bool IsInBounds(Coordinate coordinate) => coordinate.IsInBounds(grid.Length, grid[0].Length);
+
+        public ref T At(Coordinate coordinate) => ref grid[coordinate.Row][coordinate.Col];
+
+        public Coordinate Find(T value)
+        {
+            foreach (var coordinate in grid.FindAll(value))
+            {
+                return coordinate;
+            }
+
+            throw new InvalidOperationException($"Could not find '{value}' in the grid");
+        }
+
+        public IEnumerable<Coordinate> FindAll(T value)
+        {
+            for (var row = 0; row < grid.Length; row++)
+            {
+                for (var col = 0; col < grid[row].Length; col++)
+                {
+                    if (EqualityComparer<T>.Default.Equals(grid[row][col], value)) yield return new Coordinate(row, col);
+                }
+            }
+        }
+    }
+}

@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Xunit;
 
 namespace adventOfCode._2024.Day4;
@@ -8,7 +7,7 @@ public class Day4
     [Fact]
     public void First()
     {
-        var s = InputHelper.ReadInputLines().Select(x => x.ToImmutableArray()).ToImmutableArray();
+        var s = InputHelper.ReadInputLines().ToGrid();
         
         var sum = 0;
         int[] possibleDirections = [-1, 0, 1];
@@ -45,7 +44,7 @@ public class Day4
     [Fact]
     public void Second()
     {
-        var s = InputHelper.ReadInputLines().Select(x => x.ToImmutableArray()).ToImmutableArray();
+        var s = InputHelper.ReadInputLines().ToGrid();
         
         var sum = 0;
         

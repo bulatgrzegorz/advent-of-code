@@ -40,20 +40,18 @@ public class Day8
         }).ToArray();
 
         var pairDistances = boxes
-            .SelectMany(x => boxes.Where(o => x != o), (x, y) => (x, y))
-            .Select(pair => (pair.x, pair.y, distance: pair.x.Distance(pair.y)))
+            .OrderedPairs()
+            .Select(pair => (pair.First, pair.Second, distance: pair.First.Distance(pair.Second)))
             .OrderBy(x => x.distance);
 
         var allCircuits = new HashSet<(Box b1, Box b2)>();
-
-        int[] parent = [..Enumerable.Range(0, boxes.Length)];
-        var rank = new int[boxes.Length];
+        var circuits = new DisjointSet(boxes.Length);
 
         foreach (var (b1, b2, _) in pairDistances)
         {
             if(!allCircuits.Add(Box.ToTuple(b1, b2))) continue;
             
-            Union(b1.Index, b2.Index, rank, parent);
+            circuits.Union(b1.Index, b2.Index);
             
             if (allCircuits.Count > 999)
             {
@@ -64,7 +62,7 @@ public class Day8
         var sizes = new int[boxes.Length];
         for (var i = 0; i < boxes.Length; i++)
         {
-            sizes[Find(i, parent)]++;
+            sizes[circuits.Find(i)]++;
         }
         
         var result3 = sizes
@@ -88,21 +86,19 @@ public class Day8
         }).ToArray();
 
         var pairDistances = boxes
-            .SelectMany(x => boxes.Where(o => x != o), (x, y) => (x, y))
-            .Select(pair => (pair.x, pair.y, distance: pair.x.Distance(pair.y)))
+            .OrderedPairs()
+            .Select(pair => (pair.First, pair.Second, distance: pair.First.Distance(pair.Second)))
             .OrderBy(x => x.distance);
 
         var allCircuits = new HashSet<(Box b1, Box b2)>();
-
-        int[] parent = [..Enumerable.Range(0, boxes.Length)];
-        var rank = new int[boxes.Length];
+        var circuits = new DisjointSet(boxes.Length);
 
         var groups = boxes.Length;
         foreach (var (b1, b2, _) in pairDistances)
         {
             if(!allCircuits.Add(Box.ToTuple(b1, b2))) continue;
             
-            if(Union(b1.Index, b2.Index, rank, parent))
+            if(circuits.Union(b1.Index, b2.Index))
                 groups--;
 
             if (groups != 1) continue;
@@ -112,33 +108,6 @@ public class Day8
         }
     }
 
-    private static int Find(int x, int[] parent)
-    {
-        while (parent[x] != x)
-        {
-            parent[x] = parent[parent[x]]; // path halving
-            x = parent[x];
-        }
-        return x;
-    }
-
-    private static bool Union(int x, int y, int[] rank, int[] parent)
-    {
-        var (rx, ry) = (Find(x, parent),  Find(y, parent));
-        if (rx == ry) return false;
-
-        if (rank[rx] < rank[ry]) parent[rx] = ry;
-        else if (rank[rx] > rank[ry]) parent[ry] = rx;
-        else
-        {
-            parent[ry] = rx;
-            rank[rx]++;
-        }
-        
-        return true;
-    }
-    
-    
     private readonly record struct Box(long X, long Y, long Z, int Index)
     {
         public double Distance(Box other)

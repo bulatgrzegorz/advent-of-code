@@ -16,7 +16,7 @@ public class Day2
     [Fact]
     public void Example()
     {
-        var input = ExampleInput.Split(Environment.NewLine);
+        var input = ExampleInput.GetExampleInputLines();
         var reports = input.Select(x => x.Split(' ').Select(int.Parse).ToArray());
 
         var sum = 0;
@@ -59,7 +59,7 @@ public class Day2
     [Fact]
     public void SecondExample()
     {
-        var input = ExampleInput.Split(Environment.NewLine);
+        var input = ExampleInput.GetExampleInputLines();
         var reports = input.Select(x => x.Split(' ').Select(int.Parse).ToArray());
 
         var sum = 0;

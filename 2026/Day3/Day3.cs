@@ -12,45 +12,16 @@ public class Day3
                                         #####
                                         """;
 
-    
-    public enum Direction { Up, Left, Down, Right }
-    
-    public readonly record struct Coordinate(int Row, int Col)
-    {
-        public Coordinate Move(Direction direction, int times) => direction switch
-        {
-            Direction.Up => this with { Row = Row - times },
-            Direction.Down => this with { Row = Row + times },
-            Direction.Left => this with { Col = Col - times },
-            Direction.Right => this with { Col = Col + times },
-            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null)
-        };
-        
-        public static Vector2 operator- (Coordinate obj1, Coordinate obj2)
-        {
-            return new Vector2(obj1.Row - obj2.Row, obj1.Col - obj2.Col);
-        }
-
-        public (Coordinate newPoint, Vector2 vector) Rotate90Cw(Vector2 vector)
-        {
-            var rotated = vector.Rotate90Cw();
-            return (new Coordinate(Row: Row + rotated.X, Col: Col + rotated.Y), rotated);
-        }
-    }
-    
     private readonly record struct Position(Coordinate Coordinate, char Char);
 
     private readonly record struct Map(char[][] Matrix)
     {
-        private readonly int _rows = Matrix.Length;
-        private readonly int _cols = Matrix[0].Length;
-
         public bool GetPosition(Coordinate coordinate, out Position position)
         {
             position = default;
-            if (coordinate.Row < 0 || coordinate.Row >= _rows || coordinate.Col < 0 || coordinate.Col >= _cols) return false;
+            if (!Matrix.IsInBounds(coordinate)) return false;
             
-            position = new Position(coordinate, Matrix[coordinate.Row][coordinate.Col]);
+            position = new Position(coordinate, Matrix.At(coordinate));
             
             return true;
         }
@@ -69,19 +40,8 @@ public class Day3
             }
         }
 
-        public bool Move(Position position, Direction[] directions, int times, out Position moved)
-        {
-            var movedCoordinate = directions.Aggregate(position.Coordinate, (current, direction) => current.Move(direction, times));
-
-            if (movedCoordinate.Row < 0 || movedCoordinate.Row > _rows - 1 || movedCoordinate.Col < 0 || movedCoordinate.Col > _cols - 1)
-            {
-                moved = default;
-                return false;
-            }
-            
-            moved = new Position(movedCoordinate, Matrix[movedCoordinate.Row][movedCoordinate.Col]);
-            return true;
-        }
+        public bool Move(Position position, ReadOnlySpan<Direction> directions, int times, out Position moved) =>
+            GetPosition(position.Coordinate.Move(directions, times), out moved);
     }
     
     [Fact]
@@ -124,14 +84,11 @@ public class Day3
 
         foreach (var position in map.GetPositions('#'))
         {
-            var (row, col) = position.Coordinate;
-            var currentPosition = new Position(new Coordinate(row, col), map.Matrix[row][col]);
-
-            for (var i = 1; i < Math.Min(rows - row, cols - col); i++)
+            for (var i = 1; i < Math.Min(rows - position.Coordinate.Row, cols - position.Coordinate.Col); i++)
             {
-                if(!map.Move(currentPosition, [Direction.Right], i, out var moved) || moved.Char is not '#') continue;
-                if(!map.Move(currentPosition, [Direction.Down], i, out moved) || moved.Char is not '#') continue;
-                if(!map.Move(currentPosition, [Direction.Right, Direction.Down], i, out moved) || moved.Char is not '#') continue;
+                if(!map.Move(position, [Direction.Right], i, out var moved) || moved.Char is not '#') continue;
+                if(!map.Move(position, [Direction.Down], i, out moved) || moved.Char is not '#') continue;
+                if(!map.Move(position, [Direction.Right, Direction.Down], i, out moved) || moved.Char is not '#') continue;
                     
                 squares++;
             }
@@ -145,7 +102,7 @@ public class Day3
     {
         var map = GetMap(InputHelper.GetInputLines());
         
-        HashSet<(Coordinate, Vector2)> visited = [];
+        HashSet<(Coordinate, Coordinate)> visited = [];
         
         var squares = 0;
         foreach (var startingPosition in map.GetPositions('#'))
@@ -159,7 +116,8 @@ public class Day3
                 
                 for (var i = 0; i < 3; i++)
                 {
-                    (current, vector) = current.Rotate90Cw(vector);
+                    vector = vector.Rotate90Cw();
+                    current += vector;
                     
                     if (!map.GetPosition(current, out var pos) || pos.Char is not '#') continue pairLooking;
                     if (visited.Contains((current, vector))) continue pairLooking;

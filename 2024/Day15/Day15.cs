@@ -4,18 +4,6 @@ namespace adventOfCode._2024.Day15;
 
 public class Day15
 {
-    private enum Direction { Up, Down, Left, Right }
-    private readonly record struct Coordinate(int Row, int Col)
-    {
-        public Coordinate Move(Direction direction) => direction switch
-        {
-            Direction.Up => this with { Row = Row - 1 },
-            Direction.Down => this with { Row = Row + 1 },
-            Direction.Left => this with { Col = Col - 1 },
-            Direction.Right => this with { Col = Col + 1 },
-            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null)
-        };
-    }
     private class Box(Coordinate leftSide, Coordinate rightSide)
     {
         public Coordinate LeftSide { get; set; } = leftSide;
@@ -125,13 +113,10 @@ public class Day15
     
     private readonly record struct Map(char[][] Matrix)
     {
-        private readonly int _rows = Matrix.Length;
-        private readonly int _cols = Matrix[0].Length;
-        
         public bool Move(Coordinate initialRobot, Direction direction, out Coordinate moved)
         {
             var movedCoordinate = initialRobot.Move(direction);
-            var movedChar = Matrix[movedCoordinate.Row][movedCoordinate.Col];
+            var movedChar = Matrix.At(movedCoordinate);
             switch (movedChar)
             {
                 case '#':
@@ -148,7 +133,7 @@ public class Day15
             while (true)
             {
                 movedCoordinate = movedCoordinate.Move(direction);
-                movedChar = Matrix[movedCoordinate.Row][movedCoordinate.Col];
+                movedChar = Matrix.At(movedCoordinate);
                 switch (movedChar)
                 {
                     case '#':
@@ -164,35 +149,11 @@ public class Day15
             }
         }
         
-        private void Set(char value, Coordinate coordinate) => Matrix[coordinate.Row][coordinate.Col] = value;
-        
-        public Coordinate FindRobot()
-        {
-            for (var r = 0; r < _rows; r++)
-            {
-                for (var c = 0; c < _cols; c++)
-                {
-                    if(Matrix[r][c] == '@') return new Coordinate(r, c);
-                }
-            }
-            
-            throw new Exception("Could not find robot in given map");
-        }
+        private void Set(char value, Coordinate coordinate) => Matrix.At(coordinate) = value;
 
-        public int CountBoxes()
-        {
-            var result = 0;
-            
-            for (var r = 0; r < _rows; r++)
-            {
-                for (var c = 0; c < _cols; c++)
-                {
-                    if(Matrix[r][c] is 'O') result += 100 * r + c;
-                }
-            }
+        public Coordinate FindRobot() => Matrix.Find('@');
 
-            return result;
-        }
+        public int CountBoxes() => Matrix.FindAll('O').Sum(box => 100 * box.Row + box.Col);
     }
 
     [Fact]
@@ -236,7 +197,7 @@ public class Day15
         var boxes = new HashSet<Box>();
         var walls = new HashSet<Coordinate>();
         
-        var matrix = lines[..separator].ToArray().Select(x => x.ToArray()).ToArray();
+        var matrix = lines[..separator].ToArray().ToGrid();
         Coordinate robot = default;
         for (var r = 0; r < matrix.Length; r++)
         {
@@ -267,14 +228,7 @@ public class Day15
         return (GetMap(input[..separator].ToArray()), GetDirections(input[separator..].ToArray()));
     }
 
-    private static Direction[] GetDirections(string[] input) => input.SelectMany(x => x.ToCharArray()).Select(x => x switch
-    {
-        '^' => Direction.Up,
-        '<' => Direction.Left,
-        'v' => Direction.Down,
-        '>' => Direction.Right,
-        _ => throw new ArgumentOutOfRangeException(nameof(x), x, null)
-    }).ToArray();
+    private static Direction[] GetDirections(string[] input) => input.SelectMany(x => x.ToCharArray()).Select(Direction.FromArrow).ToArray();
     
-    private static Map GetMap(string[] input) => new(input.Select(x => x.ToArray()).ToArray());
+    private static Map GetMap(string[] input) => new(input.ToGrid());
 }

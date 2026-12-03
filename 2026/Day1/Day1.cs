@@ -30,7 +30,7 @@ public class Day1
     [Fact]
     public void Example()
     {
-        var input = ExampleInput.Split(Environment.NewLine);
+        var input = ExampleInput.GetExampleInputLines();
 
         var result = input
             .Select(int.Parse)

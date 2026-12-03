@@ -1,0 +1,62 @@
+using System.Runtime.InteropServices;
+
+namespace adventOfCode;
+
+public static class Graph
+{
+    // Distance to the first node matching isTarget, or 0 when none is reachable.
+    public static int Dijkstra<TNode>(TNode start, Func<TNode, bool> isTarget,
+        Func<TNode, IEnumerable<(TNode Node, int Distance)>> neighbours) where TNode : notnull
+    {
+        var queue = new PriorityQueue<TNode, int>();
+        var distances = new Dictionary<TNode, int> { [start] = 0 };
+
+        queue.Enqueue(start, 0);
+
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            var currentDistance = distances[current];
+
+            if (isTarget(current)) return currentDistance;
+
+            foreach (var (node, distance) in neighbours(current))
+            {
+                ref var nodeDistance = ref CollectionsMarshal.GetValueRefOrAddDefault(distances, node, out var existed);
+                var newDistance = currentDistance + distance;
+
+                if (existed && newDistance >= nodeDistance) continue;
+
+                nodeDistance = newDistance;
+                queue.Remove(node, out _, out _);
+                queue.Enqueue(node, newDistance);
+            }
+        }
+
+        return 0;
+    }
+
+    public static bool BreadthFirstSearch<TNode>(TNode start, TNode end, Func<TNode, IEnumerable<TNode>> neighbours)
+        where TNode : notnull
+    {
+        var visited = new HashSet<TNode>();
+        var queue = new Queue<TNode>();
+
+        queue.Enqueue(start);
+
+        while (queue.Count > 0)
+        {
+            var node = queue.Dequeue();
+
+            if (!visited.Add(node)) continue;
+
+            foreach (var neighbour in neighbours(node))
+            {
+                if (EqualityComparer<TNode>.Default.Equals(neighbour, end)) return true;
+                queue.Enqueue(neighbour);
+            }
+        }
+
+        return false;
+    }
+}

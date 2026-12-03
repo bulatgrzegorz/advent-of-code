@@ -15,38 +15,22 @@ public class Day10
                                         10456732
                                         """;
     
-    private enum Direction { Up, Down, Left, Right };
-    private readonly record struct Coordinate(int Row, int Col)
-    {
-        public Coordinate Move(Direction direction) => direction switch
-        {
-            Direction.Up => this with { Row = Row - 1 },
-            Direction.Down => this with { Row = Row + 1 },
-            Direction.Left => this with { Col = Col - 1 },
-            Direction.Right => this with { Col = Col + 1 },
-            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null)
-        };
-    };
-    
     private readonly record struct Position(Coordinate Coordinate, int Height);
 
     private readonly record struct Map(int[][] Matrix)
     {
-        private readonly int _rows = Matrix.Length;
-        private readonly int _cols = Matrix[0].Length;
-        
         public bool Move(Position position, Direction direction, out Position moved)
         {
             var currentHeight = position.Height;
             var coordinate = position.Coordinate;
             var movedCoordinate = coordinate.Move(direction);
-            if (movedCoordinate.Row < 0 || movedCoordinate.Row > _rows - 1 || movedCoordinate.Col < 0 || movedCoordinate.Col > _cols - 1)
+            if (!Matrix.IsInBounds(movedCoordinate))
             {
                 moved = default;
                 return false;
             }
             
-            moved = new Position(movedCoordinate, Matrix[movedCoordinate.Row][movedCoordinate.Col]);
+            moved = new Position(movedCoordinate, Matrix.At(movedCoordinate));
             return moved.Height - 1 == currentHeight;
         }
     }
@@ -54,7 +38,7 @@ public class Day10
     [Fact]
     public void Example()
     {
-        var map = GetMap(InputExample.Split(Environment.NewLine));
+        var map = GetMap(InputExample.GetExampleInputLines());
 
         var trailheads = GetTrailheads(map);
         
@@ -113,19 +97,8 @@ public class Day10
         }
     }
 
-    private static IEnumerable<Position> GetTrailheads(Map map)
-    {
-        var rows = map.Matrix.Length;
-        var cols = map.Matrix[0].Length;
-
-        for (var r = 0; r < rows; r++)
-        {
-            for (var c = 0; c < cols; c++)
-            {
-                if (map.Matrix[r][c] is 0) yield return new Position(new Coordinate(r, c), 0);
-            }
-        }
-    }
+    private static IEnumerable<Position> GetTrailheads(Map map) =>
+        map.Matrix.FindAll(0).Select(coordinate => new Position(coordinate, 0));
 
     private static Map GetMap(string[] input)
     {

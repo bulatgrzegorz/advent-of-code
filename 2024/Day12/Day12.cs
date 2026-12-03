@@ -4,53 +4,34 @@ namespace adventOfCode._2024.Day12;
 
 public class Day12
 {
-    private enum Direction { Up, Down, Left, Right };
-
-    private static readonly Direction[] AllDirections = [Direction.Up, Direction.Down, Direction.Left, Direction.Right];
     private static readonly Direction[] UpDownDirections = [Direction.Up, Direction.Down];
     private static readonly Direction[] LeftRightDirections = [Direction.Left, Direction.Right];
-    private readonly record struct Coordinate(int Row, int Col)
-    {
-        public Coordinate Move(Direction direction) => direction switch
-        {
-            Direction.Up => this with { Row = Row - 1 },
-            Direction.Down => this with { Row = Row + 1 },
-            Direction.Left => this with { Col = Col - 1 },
-            Direction.Right => this with { Col = Col + 1 },
-            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null)
-        };
-    };
     
     private readonly record struct Position(Coordinate Coordinate, char Type);
 
     private readonly record struct Map(char[][] Matrix)
     {
-        private readonly int _rows = Matrix.Length;
-        private readonly int _cols = Matrix[0].Length;
-        
         public bool Move(Position position, Direction direction, HashSet<Coordinate> alreadyVisited, out Position moved)
         {
             var currentType = position.Type;
             var coordinate = position.Coordinate;
             var movedCoordinate = coordinate.Move(direction);
-            if (IsOutOfBounds(movedCoordinate))
+            if (!Matrix.IsInBounds(movedCoordinate))
             {
                 moved = default;
                 return false;
             }
             
-            moved = new Position(movedCoordinate, Matrix[movedCoordinate.Row][movedCoordinate.Col]);
+            moved = new Position(movedCoordinate, Matrix.At(movedCoordinate));
             return moved.Type == currentType && alreadyVisited.Add(movedCoordinate);
         }
-        
-        private bool IsOutOfBounds(Coordinate coordinate) => coordinate.Row < 0 || coordinate.Row > _rows - 1 || coordinate.Col < 0 || coordinate.Col > _cols - 1;
 
         public int CountNeighbors(char type, HashSet<Coordinate> field)
         {
             var result = 0;
             foreach (var coordinate in field)
             {
-                foreach (var direction in AllDirections)
+                foreach (var direction in Direction.All)
                 {
                     if(HasNeighbors(type, coordinate, direction)) result++;
                 }
@@ -63,7 +44,7 @@ public class Day12
         public bool HasNeighbors(char type, Coordinate coordinate, Direction direction)
         {
             var neighborCoordinate = coordinate.Move(direction);
-            return IsOutOfBounds(neighborCoordinate) || Matrix[neighborCoordinate.Row][neighborCoordinate.Col] != type;
+            return !Matrix.IsInBounds(neighborCoordinate) || Matrix.At(neighborCoordinate) != type;
         }
         
     }
@@ -154,7 +135,7 @@ public class Day12
         visited ??= [];
         visited.Add(position.Coordinate);
 
-        foreach (var direction in AllDirections)
+        foreach (var direction in Direction.All)
         {
             if(!map.Move(position, direction, visited, out var newPosition)) continue;
             Traverse(map, newPosition, visited);
@@ -181,5 +162,5 @@ public class Day12
         return false;
     }
     
-    private static Map GetMap(string[] input) => new(input.Select(x => x.ToArray()).ToArray());
+    private static Map GetMap(string[] input) => new(input.ToGrid());
 }

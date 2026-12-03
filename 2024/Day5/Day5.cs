@@ -40,7 +40,7 @@ public class Day5
     [Fact]
     public void Example()
     {
-        var input = GetInput(ExampleInput.Split(Environment.NewLine));
+        var input = GetInput(ExampleInput.GetExampleInputLines());
         
         var sum = ValidateUpdates(input, (t, x) => t ? x : [])
             .Where(x => x is {Length: > 0})

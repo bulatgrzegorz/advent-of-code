@@ -31,11 +31,8 @@ public class Day14
         for (var i = 0; i < robots.Length; i++)
         {
             var robot = robots[i];
-            var newY = (robot.Y + robot.YVel * seconds) % tall;
-            var newX = (robot.X + robot.XVel * seconds) % wide;
-            
-            newY = newY < 0 ? tall + newY : newY;
-            newX = newX < 0 ? wide + newX : newX;
+            var newY = (robot.Y + robot.YVel * seconds).Mod(tall);
+            var newX = (robot.X + robot.XVel * seconds).Mod(wide);
             robots[i] = robot with { X = newX, Y = newY };
         }
         
@@ -55,11 +52,8 @@ public class Day14
         for (var i = 0; i < robots.Length; i++)
         {
             var robot = robots[i];
-            var newY = (robot.Y + robot.YVel * seconds) % tall;
-            var newX = (robot.X + robot.XVel * seconds) % wide;
-            
-            newY = newY < 0 ? tall + newY : newY;
-            newX = newX < 0 ? wide + newX : newX;
+            var newY = (robot.Y + robot.YVel * seconds).Mod(tall);
+            var newX = (robot.X + robot.XVel * seconds).Mod(wide);
             robots[i] = robot with { X = newX, Y = newY };
         }
         
@@ -82,11 +76,8 @@ public class Day14
             for (var i = 0; i < robots.Length; i++)
             {
                 var robot = robots[i];
-                var newY = (robot.Y + robot.YVel) % tall;
-                var newX = (robot.X + robot.XVel) % wide;
-            
-                newY = newY < 0 ? tall + newY : newY;
-                newX = newX < 0 ? wide + newX : newX;
+                var newY = (robot.Y + robot.YVel).Mod(tall);
+                var newX = (robot.X + robot.XVel).Mod(wide);
                 robots[i] = robot with { X = newX, Y = newY };
             }
 

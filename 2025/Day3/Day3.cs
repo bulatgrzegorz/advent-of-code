@@ -13,7 +13,7 @@ public class Day3
     [Fact]
     public void Example()
     {
-        var input = ExampleInput.Split(Environment.NewLine).Select(x => x.ReplaceLineEndings(string.Empty));
+        var input = ExampleInput.GetExampleInput();
 
         long sum = 0;
 

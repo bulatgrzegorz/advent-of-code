@@ -4,26 +4,13 @@ namespace adventOfCode._2024.Day6;
 
 public class Day6
 {
-    private enum Direction { Up, Down, Left, Right };
-    private readonly record struct Coordinate(int Row, int Col)
-    {
-        public Coordinate Move(Direction direction) => direction switch
-        {
-            Direction.Up => this with { Row = Row - 1 },
-            Direction.Down => this with { Row = Row + 1 },
-            Direction.Left => this with { Col = Col - 1 },
-            Direction.Right => this with { Col = Col + 1 },
-            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, null)
-        };
-    };
-
     private readonly record struct Guard(Coordinate Coordinate, Direction Direction)
     {
         public bool IsLookingAtObstruction(char[][] map)
         {
             var position = Coordinate.Move(Direction);
-            if(position.Row < 0 || position.Row > map.Length - 1 || position.Col < 0 || position.Col > map[0].Length - 1) return false;
-            return map[position.Row][position.Col] is '#' or 'O';
+            if(!map.IsInBounds(position)) return false;
+            return map.At(position) is '#' or 'O';
         }
 
         public Guard TurnRight() => Direction switch {
@@ -34,21 +21,9 @@ public class Day6
             _ => throw new ArgumentOutOfRangeException()
         };
         public Guard Move() => this with { Coordinate = Coordinate.Move(Direction) };
-        public bool IsOut(int rows, int cols) => Coordinate.Row < 0 || Coordinate.Row > rows - 1 || Coordinate.Col < 0 || Coordinate.Col > cols - 1;
+        public bool IsOut(int rows, int cols) => !Coordinate.IsInBounds(rows, cols);
     }
 
-    private const char Up = '^';
-    private const char Down = 'v';
-    private const char Right = '>';
-    private const char Left = '<';
-
-    private static readonly Dictionary<char, Direction> Directions = new()
-    {
-        { Up, Direction.Up },
-        { Down, Direction.Down },
-        { Left, Direction.Left },
-        { Right, Direction.Right }
-    };
     private const string ExampleInput = """
                                         ....#.....
                                         .........#
@@ -65,7 +40,7 @@ public class Day6
     [Fact]
     public void First()
     {
-        var input = InputHelper.ReadInputLines().Select(x => x.ToArray()).ToArray();
+        var input = InputHelper.ReadInputLines().ToGrid();
         
         var visited = GetVisited(input, out _);
         
@@ -75,7 +50,7 @@ public class Day6
     [Fact]
     public void FirstExample()
     {
-        var input = ExampleInput.Split(Environment.NewLine).Select(x => x.ToArray()).ToArray();
+        var input = ExampleInput.GetExampleInputLines().ToGrid();
 
         var visited = GetVisited(input, out _);
         
@@ -85,7 +60,7 @@ public class Day6
     [Fact]
     public void Second()
     {
-        var input = InputHelper.ReadInputLines().Select(x => x.ToArray()).ToArray();
+        var input = InputHelper.ReadInputLines().ToGrid();
 
         var visited = GetVisited(input, out var guard);
         
@@ -95,8 +70,8 @@ public class Day6
         
         foreach (var guardTrace in guardPath.GroupBy(x => x.Coordinate))
         {
-            var tempValue = input[guardTrace.Key.Row][guardTrace.Key.Col];
-            input[guardTrace.Key.Row][guardTrace.Key.Col] = 'O';
+            var tempValue = input.At(guardTrace.Key);
+            input.At(guardTrace.Key) = 'O';
             
             GetVisited(input, guard, out var isStuck);
             if (isStuck)
@@ -104,7 +79,7 @@ public class Day6
                 count++;
             }
 
-            input[guardTrace.Key.Row][guardTrace.Key.Col] = tempValue;
+            input.At(guardTrace.Key) = tempValue;
         }
         
         Assert.Equal(1933, count);
@@ -155,7 +130,7 @@ public class Day6
         {
             for (var c = 0; c < cols; c++)
             {
-                if (!Directions.TryGetValue(input[r][c], out var direction)) continue;
+                if (!Direction.TryFromArrow(input[r][c], out var direction)) continue;
                 
                 return new Guard(new Coordinate(r, c), direction);
             }

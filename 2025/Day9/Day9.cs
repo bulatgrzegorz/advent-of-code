@@ -30,8 +30,8 @@ public class Day9
         }).ToArray();
 
         var maxArea = titles
-            .SelectMany(x => titles.Where(o => x != o), (x, y) => (x, y))
-            .Select(pair => (pair.x, pair.y, area: pair.x.Area(pair.y)))
+            .OrderedPairs()
+            .Select(pair => (pair.First, pair.Second, area: pair.First.Area(pair.Second)))
             .MaxBy(x => x.area);
 
         Assert.Equal(4759930955, maxArea.area);
@@ -117,8 +117,8 @@ public class Day9
         var shapeEdges = CalculateEdges(titles);
 
         var maxAreas = titles
-            .SelectMany(x => titles.Where(o => x != o), (x, y) => (x, y))
-            .Select(pair => (pair.x, pair.y, area: pair.x.Area(pair.y)))
+            .OrderedPairs()
+            .Select(pair => (pair.First, pair.Second, area: pair.First.Area(pair.Second)))
             .OrderByDescending(x => x.area);
 
         long maxArea = 0;

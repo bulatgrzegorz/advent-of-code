@@ -16,7 +16,7 @@ public class Day1
     [Fact]
     public void Example()
     {
-        var input = ExampleInput.Split(Environment.NewLine);
+        var input = ExampleInput.GetExampleInputLines();
         var sum = CalculateDistance(input);
 
         Assert.Equal(11, sum);

@@ -26,7 +26,7 @@ public class Day7
     [Fact]
     private void Example()
     {
-        var input = ParseInput(ExampleInput.Split(Environment.NewLine));
+        var input = ParseInput(ExampleInput.GetExampleInputLines());
         long result = 0;
         Operation[] operations = [Operation.Sum, Operation.Mul];
         foreach (var (testValue, numbers) in input)
@@ -43,7 +43,7 @@ public class Day7
     [Fact]
     private void ExampleSecond()
     {
-        var input = ParseInput(ExampleInput.Split(Environment.NewLine));
+        var input = ParseInput(ExampleInput.GetExampleInputLines());
         long result = 0;
         Operation[] operations = [Operation.Sum, Operation.Mul, Operation.Join];
         foreach (var (testValue, numbers) in input)
