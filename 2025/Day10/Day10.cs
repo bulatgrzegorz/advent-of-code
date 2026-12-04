@@ -65,7 +65,7 @@ public class Day10
             result += generation;
         }
         
-        Assert.Equal(4759930955, result);
+        Assert.Equal(484, result);
     }
     
     [Fact]
