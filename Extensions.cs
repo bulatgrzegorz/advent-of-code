@@ -4,6 +4,19 @@ namespace adventOfCode;
 
 public static class Extensions
 {
+    extension(int value)
+    {
+        public int FloorDiv(int b)
+        {
+            var q = value / b;
+            var r = value % b;
+
+            return r != 0 && value < 0 != (b < 0) ? q - 1 : q;
+        }
+        
+        public double Length() => Math.Floor(Math.Log10(value) + 1);
+    }
+    
     extension<T>(IEnumerable<T> array) where T : INumber<T>
     {
         public T Mul()

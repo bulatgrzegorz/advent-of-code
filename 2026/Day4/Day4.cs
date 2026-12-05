@@ -139,8 +139,7 @@ public class Day4
             {
                 for (var i = 0; i < currentLength && i < lineChunk.Length; i++)
                 {
-                    if (currentProb[i] == lineChunk[i]) continue;
-                    if (lineChunk[i] == '?') continue;
+                    if (currentProb[i] == lineChunk[i] || lineChunk[i] is '?') continue;
                     if (currentProb[i] == '?')
                     {
                         currentProb[i] = lineChunk[i];
