@@ -3,19 +3,19 @@ using Xunit;
 
 namespace adventOfCode._2026.Day5;
 
-public class Day5
+public partial class Day5
 {
     private const string ExampleInput = "[9] [*9] [/2] [1->9] [oct] [bksp]";
     
     [Fact]
     public void Example()
     {
-        var matches = Regex.Matches(ExampleInput, @"(?<=\[).+?(?=\])");
+        var matches = InputRegex.Matches(ExampleInput);
         
         var ops = GetOps(matches);
 
         HashSet<int> results = [];
-        Execute(ops, ref results, 0, 0, static  (len, val, res) =>
+        Execute(ops, results, 0, 0, static  (len, val, res) =>
         {
             res.Add(val);
             return len >= 3;
@@ -27,12 +27,12 @@ public class Day5
     [Fact]
     public void Example2()
     {
-        var matches = Regex.Matches(ExampleInput, @"(?<=\[).+?(?=\])");
+        var matches = InputRegex.Matches(ExampleInput);
         
         var ops = GetOps(matches);
 
         HashSet<int> results = [];
-        Execute(ops, ref results, 0, 0, static  (len, val, res) =>
+        Execute(ops, results, 0, 0, static  (_, val, res) =>
         {
             if(val.Length() >= 5) return true;
             return !res.Add(val);
@@ -44,12 +44,12 @@ public class Day5
     [Fact]
     public void First()
     {
-        var matches = Regex.Matches(InputHelper.GetInput(), @"(?<=\[).+?(?=\])");
+        var matches = InputRegex.Matches(InputHelper.GetInput());
         
         var ops = GetOps(matches);
         
         HashSet<int> results = [];
-        Execute(ops, ref results, 0, 0, static  (len, val, res) =>
+        Execute(ops, results, 0, 0, static  (len, val, res) =>
         {
             res.Add(val);
             return len >= 3;
@@ -61,12 +61,12 @@ public class Day5
     [Fact]
     public void Second()
     {
-        var matches = Regex.Matches(InputHelper.GetInput(), @"(?<=\[).+?(?=\])");
+        var matches = InputRegex.Matches(InputHelper.GetInput());
         
         var ops = GetOps(matches);
 
         HashSet<int> results = [];
-        Execute(ops, ref results, 0, 0, static  (len, val, res) =>
+        Execute(ops, results, 0, 0, static  (_, val, res) =>
         {
             if(val.Length() >= 5) return true;
             return !res.Add(val);
@@ -98,78 +98,50 @@ public class Day5
         return ops;
     }
 
-    private static void Execute(Operation[] availableOperations, ref HashSet<int> results, int currentLength, int currentDisplay, Func<int, int, HashSet<int>, bool> stop)
+    private static void Execute(Operation[] availableOperations, HashSet<int> results, int currentLength, int currentDisplay, Func<int, int, HashSet<int>, bool> stop)
     {
         if(stop(currentLength, currentDisplay, results)) return;
 
         foreach (var op in availableOperations)
         {
-            Execute(availableOperations, ref results, currentLength + 1, op.Apply(currentDisplay),  stop);
+            Execute(availableOperations, results, currentLength + 1, op.Apply(currentDisplay),  stop);
         }
     }
-
 
     private union Operation(DigitOperation, MultiplyOperation, DivideOperation, ReplaceOperation, OctalOperation, BackspaceOperation)
     {
-        private IOperation Op => (IOperation)Value!;
-
-        public int Apply(int value) => Op.Apply(value);
-    }
-
-    private readonly record struct DigitOperation(int Value) : IOperation
-    {
-        public int Apply(int value)
+        public int Apply(int value) => this switch
         {
-            return value == 0 ? Value : int.Parse($"{value}{Value}");
-        }
-    }
+            DigitOperation op => value * 10 + op.Value,
+            MultiplyOperation op => value == 0 ? 0 : value * op.Value,
+            DivideOperation op => value == 0 ? 0 : value.FloorDiv(op.Value),
+            ReplaceOperation op => ReplaceDigit(value, op.From, op.To),
+            OctalOperation => value <= 7 ? value : int.Parse(Convert.ToString(value, 8)),
+            BackspaceOperation => value / 10
+        };
 
-    private readonly record struct DivideOperation(int Value) : IOperation
-    {
-        public int Apply(int value)
+        private static int ReplaceDigit(int value, int from, int to)
         {
-            return value == 0 ? 0 : value.FloorDiv(Value);
-        }
-    }
+            if (value == 0) return from == 0 ? to : 0;
 
-    private readonly record struct MultiplyOperation(int Value) : IOperation
-    {
-        public int Apply(int value)
-        {
-            return value == 0 ? 0 : value * Value;
-        }
-    }
-
-    private readonly record struct ReplaceOperation(int From, int To) : IOperation
-    {
-        public int Apply(int value)
-        {
-            return int.Parse(value.ToString().Replace(From.ToString(), To.ToString()));
-        }
-    }
-
-    private readonly record struct OctalOperation : IOperation
-    {
-        public int Apply(int value)
-        {
-            return value <= 7 ? value : int.Parse(Convert.ToString(value, 8));
-        }
-    }
-
-    private readonly record struct BackspaceOperation : IOperation
-    {
-        public int Apply(int value)
-        {
-            return value switch
+            var result = 0;
+            for (var place = 1; value > 0; value /= 10, place *= 10)
             {
-                < 10 => 0,
-                _ => int.Parse(value.ToString()[..^1])
-            };
+                var digit = value % 10;
+                result += (digit == from ? to : digit) * place;
+            }
+
+            return result;
         }
     }
 
-    private interface IOperation
-    {
-        int Apply(int value);
-    }
+    private readonly record struct DigitOperation(int Value);
+    private readonly record struct DivideOperation(int Value);
+    private readonly record struct MultiplyOperation(int Value);
+    private readonly record struct ReplaceOperation(int From, int To);
+    private readonly record struct OctalOperation;
+    private readonly record struct BackspaceOperation;
+
+    [GeneratedRegex(@"(?<=\[).+?(?=\])")]
+    private static partial Regex InputRegex { get; }
 }
