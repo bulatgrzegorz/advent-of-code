@@ -40,31 +40,37 @@ public class Day8
     // and each password letter is traced back through those references until it lands in the seed.
     private static string GetPassword(string seed, long start, int length)
     {
-        var segments = new List<Segment> { seed };
+        var references = new List<Reference>();
 
         long currentLength = seed.Length;
         long step = 1;
         while (start + length - 1 > currentLength)
         {
-            segments.Add(new Reference(step - 1, step, currentLength));
+            references.Add(new Reference(step - 1, step, currentLength));
             currentLength += step;
             step++;
         }
 
-        return string.Concat(Enumerable.Range(0, length).Select(i => CharAt(segments, start - 1 + i)));
+        return string.Concat(Enumerable.Range(0, length).Select(i => CharAt(seed, references, start - 1 + i)));
     }
 
-    private static char CharAt(List<Segment> segments, long index)
+    private static char CharAt(string seed, List<Reference> references, long index)
     {
-        var segment = segments.First(x => x.OverallIndex <= index && x.OverallIndex + x.Length > index);
+        //we on initial string
+        if (index < seed.Length) return seed[(int)index];
 
-        return segment switch
+        // references are back to back and sorted by OverallIndex, so the one holding index is the last one starting at or before it
+        int low = 0, high = references.Count - 1;
+        while (low < high)
         {
-            string seed => seed[(int)index],
-            // copied in reverse: the 1st letter of the reference is the last letter of its source
-            Reference reference => CharAt(segments, reference.Start + reference.Length - 1 - (index - reference.OverallIndex)),
-            _ => throw new ArgumentOutOfRangeException(nameof(index))
-        };
+            var mid = (low + high + 1) / 2;
+            if (references[mid].OverallIndex <= index) low = mid;
+            else high = mid - 1;
+        }
+
+        // copied in reverse: the 1st letter of the reference is the last letter of its source
+        var reference = references[low];
+        return CharAt(seed, references, reference.Start + reference.Length - 1 - (index - reference.OverallIndex));
     }
 
     private static (string Seed, long Start, int Length) Parse(string[] lines)
@@ -72,21 +78,6 @@ public class Day8
         var values = lines.Select(x => x.Split(": ")[1]).ToArray();
 
         return (values[0], long.Parse(values[1]), int.Parse(values[2]));
-    }
-
-    private union Segment(string, Reference)
-    {
-        public long OverallIndex => this switch
-        {
-            Reference r => r.OverallIndex,
-            string => 0
-        };
-
-        public long Length => this switch
-        {
-            Reference r => r.Length,
-            string s => s.Length
-        };
     }
 
     private readonly record struct Reference(long Start, long Length, long OverallIndex);
