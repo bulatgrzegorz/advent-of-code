@@ -88,7 +88,30 @@ public static class GridExtensions
 
             throw new InvalidOperationException($"Could not find '{value}' in the grid");
         }
+        
+        public bool TryFind(T value, out Coordinate result)
+        {
+            foreach (var coordinate in grid.FindAll(value))
+            {
+                result = coordinate;
+                return true;
+            }
 
+            result = default;
+            return false;
+        }
+        
+        public IEnumerable<Coordinate> FindAllExcept(T value)
+        {
+            for (var row = 0; row < grid.Length; row++)
+            {
+                for (var col = 0; col < grid[row].Length; col++)
+                {
+                    if (!EqualityComparer<T>.Default.Equals(grid[row][col], value)) yield return new Coordinate(row, col);
+                }
+            }
+        }
+        
         public IEnumerable<Coordinate> FindAll(T value)
         {
             for (var row = 0; row < grid.Length; row++)
@@ -98,6 +121,39 @@ public static class GridExtensions
                     if (EqualityComparer<T>.Default.Equals(grid[row][col], value)) yield return new Coordinate(row, col);
                 }
             }
+        }
+        
+        public IEnumerable<Coordinate> EnumerateAll()
+        {
+            for (var row = 0; row < grid.Length; row++)
+            {
+                for (var col = 0; col < grid[row].Length; col++)
+                {
+                    yield return new Coordinate(row, col);
+                }
+            }
+        }
+        
+        public IEnumerable<(Direction direction, Coordinate neighbor, T value)> GetNeighbours(Coordinate coordinate, Func<Direction, T, bool>? predicate = null)
+        {
+            if(!grid.IsInBounds(coordinate)) yield break;
+            
+            foreach (var direction in Direction.All)
+            {
+                var movedCoordinate = coordinate.Move(direction);
+                if(!grid.IsInBounds(movedCoordinate)) continue;
+                
+                var neighbor = grid.At(movedCoordinate);
+                if(!(predicate?.Invoke(direction, neighbor) ?? true)) continue;
+                
+                yield return (direction, movedCoordinate, grid.At(movedCoordinate));
+            }
+        }
+        
+        public bool Move(Coordinate coordinate, Direction direction, out Coordinate moved)
+        {
+            moved = coordinate.Move(direction);
+            return grid.IsInBounds(moved);
         }
     }
 }
