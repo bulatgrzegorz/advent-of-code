@@ -53,7 +53,7 @@ public class Day18
         while (hi - lo > 1) {
             var m = (lo + hi) / 2;
             var fallen = walls.Take(m).ToHashSet();
-            if (!Graph.BreadthFirstSearch(start, end, coordinate => GetNeighbours(fallen, coordinate).Select(x => x.Coordinate))) {
+            if (Graph.BreadthFirstSearch(start, x => x == end, coordinate => GetNeighbours(fallen, coordinate).Select(x => x.Coordinate)) < 0) {
                 hi = m;
             } else {
                 lo = m;

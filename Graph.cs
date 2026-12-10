@@ -36,27 +36,27 @@ public static class Graph
         return 0;
     }
 
-    public static bool BreadthFirstSearch<TNode>(TNode start, TNode end, Func<TNode, IEnumerable<TNode>> neighbours)
+    public static int BreadthFirstSearch<TNode>(TNode start, Func<TNode, bool> isTarget, Func<TNode, IEnumerable<TNode>> neighbours)
         where TNode : notnull
     {
         var visited = new HashSet<TNode>();
-        var queue = new Queue<TNode>();
+        var queue = new Queue<(TNode node, int distance)>();
 
-        queue.Enqueue(start);
+        queue.Enqueue((start, 0));
 
         while (queue.Count > 0)
         {
-            var node = queue.Dequeue();
+            var (node, distance) = queue.Dequeue();
 
             if (!visited.Add(node)) continue;
 
             foreach (var neighbour in neighbours(node))
             {
-                if (EqualityComparer<TNode>.Default.Equals(neighbour, end)) return true;
-                queue.Enqueue(neighbour);
+                if(isTarget(neighbour)) return distance + 1;
+                queue.Enqueue((neighbour, distance + 1));
             }
         }
 
-        return false;
+        return -1;
     }
 }

@@ -75,6 +75,8 @@ public static class GridExtensions
 
     extension<T>(T[][] grid)
     {
+        public int Rows => grid.Length;
+        public int Cols => grid[0].Length;
         public bool IsInBounds(Coordinate coordinate) => coordinate.IsInBounds(grid.Length, grid[0].Length);
 
         public ref T At(Coordinate coordinate) => ref grid[coordinate.Row][coordinate.Col];
