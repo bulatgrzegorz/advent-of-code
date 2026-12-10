@@ -59,4 +59,27 @@ public static class Graph
 
         return -1;
     }
+    
+    // Distance from start to every reachable node.
+    public static Dictionary<TNode, int> BreadthFirstDistances<TNode>(TNode[] start, Func<TNode, IEnumerable<TNode>> neighbours)
+        where TNode : notnull
+    {
+        var distances = new Dictionary<TNode, int>();
+        var queue = new Queue<TNode>();
+        foreach (var node in start)
+        {
+            distances[node] = 0;
+            queue.Enqueue(node);
+        }
+
+        while (queue.TryDequeue(out var node))
+        {
+            foreach (var neighbour in neighbours(node))
+            {
+                if (distances.TryAdd(neighbour, distances[node] + 1)) queue.Enqueue(neighbour);
+            }
+        }
+
+        return distances;
+    }
 }

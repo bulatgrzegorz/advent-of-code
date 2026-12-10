@@ -125,6 +125,17 @@ public static class GridExtensions
             }
         }
         
+        public IEnumerable<Coordinate> FindAll(Func<T, bool> predicate)
+        {
+            for (var row = 0; row < grid.Length; row++)
+            {
+                for (var col = 0; col < grid[row].Length; col++)
+                {
+                    if (predicate(grid[row][col])) yield return new Coordinate(row, col);
+                }
+            }
+        }
+        
         public IEnumerable<Coordinate> EnumerateAll()
         {
             for (var row = 0; row < grid.Length; row++)
