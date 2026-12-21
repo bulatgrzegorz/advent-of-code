@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace adventOfCode;
@@ -5,13 +6,14 @@ namespace adventOfCode;
 public static class Graph
 {
     // Distance to the first node matching isTarget, or 0 when none is reachable.
-    public static int Dijkstra<TNode>(TNode start, Func<TNode, bool> isTarget,
-        Func<TNode, IEnumerable<(TNode Node, int Distance)>> neighbours) where TNode : notnull
+    public static TDistance Dijkstra<TNode, TDistance>(TNode start, Func<TNode, bool> isTarget,
+        Func<TNode, IEnumerable<(TNode Node, TDistance Distance)>> neighbours)
+        where TNode : notnull where TDistance : INumber<TDistance>
     {
-        var queue = new PriorityQueue<TNode, int>();
-        var distances = new Dictionary<TNode, int> { [start] = 0 };
+        var queue = new PriorityQueue<TNode, TDistance>();
+        var distances = new Dictionary<TNode, TDistance> { [start] = TDistance.Zero };
 
-        queue.Enqueue(start, 0);
+        queue.Enqueue(start, TDistance.Zero);
 
         while (queue.Count > 0)
         {
@@ -33,7 +35,7 @@ public static class Graph
             }
         }
 
-        return 0;
+        return TDistance.Zero;
     }
 
     public static int BreadthFirstSearch<TNode>(TNode start, Func<TNode, bool> isTarget, Func<TNode, IEnumerable<TNode>> neighbours)

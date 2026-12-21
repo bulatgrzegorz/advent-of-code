@@ -36,6 +36,8 @@ public readonly record struct Coordinate(int Row, int Col)
 
     public static Coordinate operator +(Coordinate a, Coordinate b) => new(a.Row + b.Row, a.Col + b.Col);
     public static Coordinate operator -(Coordinate a, Coordinate b) => new(a.Row - b.Row, a.Col - b.Col);
+    public static bool operator <(Coordinate a, Coordinate b) => a.Row < b.Row || a.Row == b.Row && a.Col < b.Col;
+    public static bool operator >(Coordinate a, Coordinate b) => a.Row > b.Row || a.Row == b.Row && a.Col > b.Col;
     public static Coordinate operator *(int factor, Coordinate coordinate) => new(coordinate.Row * factor, coordinate.Col * factor);
 }
 
@@ -90,6 +92,10 @@ public static class GridExtensions
 
             throw new InvalidOperationException($"Could not find '{value}' in the grid");
         }
+
+        public bool IsEdge(Coordinate c) => 
+            c.Row is 0 || c.Row == grid.Rows - 1 || 
+            c.Col is 0 || c.Col == grid.Cols - 1;
         
         public bool TryFind(T value, out Coordinate result)
         {
@@ -132,6 +138,18 @@ public static class GridExtensions
                 for (var col = 0; col < grid[row].Length; col++)
                 {
                     if (predicate(grid[row][col])) yield return new Coordinate(row, col);
+                }
+            }
+        }
+        
+        public IEnumerable<Coordinate> FindAll(Func<T, Coordinate, bool> predicate)
+        {
+            for (var row = 0; row < grid.Length; row++)
+            {
+                for (var col = 0; col < grid[row].Length; col++)
+                {
+                    var coordinate = new Coordinate(row, col);
+                    if (predicate(grid[row][col], coordinate)) yield return coordinate;
                 }
             }
         }
