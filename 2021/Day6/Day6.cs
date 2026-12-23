@@ -4,37 +4,50 @@ namespace adventOfCode._2021.Day6;
 
 public class Day6
 {
-    // shortcut: no Second test - CountNumbers(256, ...) never finishes with this list-based approach (part 2 was unsolved in the original repo)
+    private const string ExampleInput = "3,4,3,1,2";
+
+    [Fact]
+    public void Example()
+    {
+        var sum = CountNumbers(ExampleInput, 256);
+
+        Assert.Equal(26984457539, sum);
+    }
+    
     [Fact]
     public void First()
     {
-        var fishes = InputHelper.GetInputLines()[0].Split(',').Select(int.Parse).ToList();
+        var sum = CountNumbers(InputHelper.GetInput(), 80);
 
-        Assert.Equal(356190, CountNumbers(80, 0, fishes));
+        Assert.Equal(356190, sum);
+    }
+    
+    [Fact]
+    public void Second()
+    {
+        var sum = CountNumbers(InputHelper.GetInput(), 256);
+
+        Assert.Equal(1617359101538, sum);
     }
 
-    private static int CountNumbers(int stopAt, int days, List<int> fishes)
+    private static long CountNumbers(string input, int days)
     {
-        while (days != stopAt)
-        {
-            var accumulator = new List<int>();
-            foreach (var x in fishes)
-            {
-                if (x == 0)
-                {
-                    accumulator.Add(9);
-                    accumulator.Add(7);
-                }
-                else
-                {
-                    accumulator.Add(x);
-                }
-            }
+        return input.Split(',').Select(int.Parse).Sum(i => CountNumbers(i, days, []));
+    }
 
-            fishes = accumulator.Select(x => x - 1).ToList();
-            days += 1;
-        }
+    private static long CountNumbers(int fish, int days, Dictionary<(int f, int d), long> cache)
+    {
+        if(days == 0) return 1;
+        
+        if(cache.TryGetValue((fish, days), out var count)) return count;
 
-        return fishes.Count;
+        if (fish <= 0) 
+            return CountNumbers(6, days - 1, cache) + 
+                   CountNumbers(8, days - 1, cache);
+        
+        var result = CountNumbers(fish - 1, days - 1, cache);
+        cache.TryAdd((fish - 1, days - 1), result);
+        
+        return result;
     }
 }
